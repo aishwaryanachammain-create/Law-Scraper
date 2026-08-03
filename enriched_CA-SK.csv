@@ -1,0 +1,9 @@
+Firm,Phone,Email,Website,Address,Lat,Lon,Region,OSM,Emails_Generic,Emails_Named,LinkedIn,Instagram,Facebook,Twitter,YouTube,Owner_Guess,Team_Count,Size_5_50,Pages_Checked,Status
+TKB Law,+1-306-879-3385,,https://tkblaw.ca/,"622 Duchess Street, Saskatoon, S7K 0R1",52.1427328,-106.6523374,CA-SK,https://www.openstreetmap.org/node/5047058454,,,,,,,,,,,0,unreachable / JS-only
+"Duchin, Bayda & Kroczynski",+1 306-359-3131,,https://www.dbklaw.com/wp/,,50.4469994,-104.6172579,CA-SK,https://www.openstreetmap.org/node/12748217994,,,,,,,,,,,0,unreachable / JS-only
+KMP Law,+1-306-761-6200,,https://kmplaw.com/,,50.4473281,-104.6185874,CA-SK,https://www.openstreetmap.org/node/12950214070,,,,,,,,,,unknown,1,ok
+TTH Law Firm Barristers And Solicitors,+1 306-924-8600,,https://www.tthlaw.ca,,50.4469152,-104.616849,CA-SK,https://www.openstreetmap.org/node/13007235309,info@tthlaw.ca,,,,,,,Read More Residential,,unknown,3,ok
+Merchant Law Group,+1-306-359-7777,,https://www.merchantlaw.com/,,50.4510276,-104.6154137,CA-SK,https://www.openstreetmap.org/node/6953018695,,,,,,,,,28,yes,3,ok
+"Anderson & Company, Barristers and Solicitors",,,https://andersonandcompany.ca/contact,51 1st Avenue Northwest,50.2828974,-107.8010637,CA-SK,https://www.openstreetmap.org/node/9655911305,,anderson.company@andlaw.ca | anderson@andlaw.ca | awall@andlaw.ca | ftessem@andlaw.ca | gforrester@andlaw.ca | idegala@andlaw.ca | janderson@andlaw.ca | jfriesen@andlaw.ca | jjordaan@andlaw.ca | mfroslie@andlaw.ca,,,,,,Swift Current,1,no,4,ok
+Pax Immigration Consultant Inc.,,,https://paximmigration.ca/,320,50.445995,-104.3851782,CA-SK,https://www.openstreetmap.org/node/9854219615,,,,,,,,,,unknown,4,ok
+Legal Aid Saskatchewan,+1 306-787-8760,,https://legalaid.sk.ca/,,50.4490502,-104.614907,CA-SK,https://www.openstreetmap.org/node/12974487033,,cschmunk@legalaid.sk.ca | jmallin@legalaid.sk.ca | pboffice@legalaid.sk.ca,https://www.linkedin.com/company/legal-aid-saskatchewan,,,,,,14,yes,5,ok
