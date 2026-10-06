@@ -179,7 +179,7 @@ def main():
     for g in ("pass", "review", "fail"):
         print(f"  {g:8} {gates.get(g,0)}")
     print(f"\nhigh-confidence owner names: {hi}")
-    print(f"\n✅ wrote {OUTPUT}")
+    print(f"\n[done] wrote {OUTPUT}")
 
 
 if __name__ == "__main__":

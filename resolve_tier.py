@@ -26,8 +26,11 @@ Run:
 """
 
 import csv
+import os
 import re
 import argparse
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from collections import Counter
 
 try:
@@ -43,24 +46,51 @@ JS_FILE = "lawfirms_js_only.csv"          # feed this to the Playwright recrawl
 # most law firms use one of these; order = how likely, best first
 PATTERN_RANK = ["{f}.{l}", "{f}{l}", "{f}", "{f0}{l}", "{f0}.{l}"]
 
+# Persisted across runs so an interrupted DNS pass (this script has no other
+# resumability -- it's a single all-in-memory pass) doesn't have to redo every
+# lookup from zero on the next attempt. Flushed after every new domain.
+MX_CACHE_FILE = "mx_cache.csv"
 _mx_cache = {}
+_mx_cache_file_handle = None
+
+if HAVE_DNS:
+    _resolver = dns.resolver.Resolver()
+    # This environment's DNS resolver has ~5s of round-trip latency even for a
+    # normal, valid answer -- a tighter timeout here doesn't skip dead domains
+    # faster, it just turns every real domain into a false "no MX" negative.
+    _resolver.timeout = 6
+    _resolver.lifetime = 10
+
+
+def _load_mx_cache():
+    if os.path.exists(MX_CACHE_FILE):
+        try:
+            with open(MX_CACHE_FILE, encoding="utf-8") as f:
+                for row in csv.DictReader(f):
+                    _mx_cache[row["domain"]] = row["has_mx"] == "1"
+        except Exception:
+            pass
 
 
 def has_mx(domain: str) -> bool:
-    """True if the domain publishes mail servers. Cached. Needs dnspython."""
+    """True if the domain publishes mail servers. Cached (in-memory + on-disk
+    across runs). Needs dnspython."""
     if not domain or not HAVE_DNS:
         return False
     if domain in _mx_cache:
         return _mx_cache[domain]
     ok = False
     try:
-        ok = len(dns.resolver.resolve(domain, "MX")) > 0
+        ok = len(_resolver.resolve(domain, "MX")) > 0
     except Exception:
         try:  # some domains accept mail on the A record with no MX
-            ok = len(dns.resolver.resolve(domain, "A")) > 0
+            ok = len(_resolver.resolve(domain, "A")) > 0
         except Exception:
             ok = False
     _mx_cache[domain] = ok
+    if _mx_cache_file_handle:
+        _mx_cache_file_handle.write(f"{domain},{1 if ok else 0}\n")
+        _mx_cache_file_handle.flush()
     return ok
 
 
@@ -105,8 +135,53 @@ def main():
     # ---- pass 1: needs_verify ----
     if do in ("all", "needs_verify"):
         if not HAVE_DNS:
-            print("⚠  dnspython not installed — run: pip install dnspython")
+            print("[warn]  dnspython not installed — run: pip install dnspython")
             print("   (needs_verify will mark candidates 'unverified' without MX)")
+        else:
+            global _mx_cache_file_handle
+            _load_mx_cache()
+            print(f"MX cache: {len(_mx_cache)} domains already known from a prior run")
+            is_new_cache = not os.path.exists(MX_CACHE_FILE) or os.path.getsize(MX_CACHE_FILE) == 0
+            _mx_cache_file_handle = open(MX_CACHE_FILE, "a", encoding="utf-8")
+            if is_new_cache:
+                _mx_cache_file_handle.write("domain,has_mx\n")
+                _mx_cache_file_handle.flush()
+
+            # Collect every domain this pass will need, then resolve the ones not
+            # already cached CONCURRENTLY -- one-at-a-time serial DNS lookups were
+            # the reason this pass kept timing out. A lock protects the shared
+            # cache dict and its on-disk mirror; has_mx() itself is safe to call
+            # from multiple threads since each miss just resolves independently.
+            needed = set()
+            for r in rows:
+                if r.get("Tier") != "needs_verify":
+                    continue
+                pick = best_candidate(r.get("Owner_Email_Candidates", ""))
+                if pick:
+                    needed.add(pick.split("@")[-1])
+            todo = [d for d in needed if d not in _mx_cache]
+            if todo:
+                print(f"resolving MX for {len(todo)} new domains ({len(needed) - len(todo)} cached)...")
+                mx_lock = threading.Lock()
+
+                def _resolve_one(dom):
+                    ok = False
+                    try:
+                        ok = len(_resolver.resolve(dom, "MX")) > 0
+                    except Exception:
+                        try:
+                            ok = len(_resolver.resolve(dom, "A")) > 0
+                        except Exception:
+                            ok = False
+                    with mx_lock:
+                        _mx_cache[dom] = ok
+                        _mx_cache_file_handle.write(f"{dom},{1 if ok else 0}\n")
+                        _mx_cache_file_handle.flush()
+
+                with ThreadPoolExecutor(max_workers=20) as pool:
+                    list(pool.map(_resolve_one, todo))
+                print(f"MX resolution done: {len(_mx_cache)} domains now cached")
+
         for r in rows:
             r.setdefault("Owner_Email", "")
             r.setdefault("Owner_Email_Status", "")
@@ -128,6 +203,8 @@ def main():
                 counts["demoted"] += 1
         print(f"needs_verify: promoted {counts['promoted']} to ready, "
               f"demoted {counts['demoted']} (no mail server)")
+        if _mx_cache_file_handle:
+            _mx_cache_file_handle.close()
 
     # ---- pass 2: js_only ----
     if do in ("all", "js_only"):
@@ -162,7 +239,7 @@ def main():
             w.writeheader()
             w.writerows(keep)
         tiers = Counter(r["Tier"] for r in keep)
-        print(f"\n✅ {FINAL}: {len(keep)} firms kept")
+        print(f"\n[done] {FINAL}: {len(keep)} firms kept")
         for t in ("ready", "phone_only"):
             print(f"   {t:12} {tiers.get(t,0)}")
         print(f"   ({JS_FILE} held separately for recrawl; 'drop' rows excluded)")

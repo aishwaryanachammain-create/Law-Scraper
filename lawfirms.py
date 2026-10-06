@@ -154,7 +154,7 @@ def main():
         print(f"Querying {label} ({value})…")
         rows = fetch_region(tag_key, value, label)
         if not rows:
-            print(f"    ✗ nothing returned for {label} (no coverage, or mirror busy)")
+            print(f"    [x] nothing returned for {label} (no coverage, or mirror busy)")
         new = 0
         for row in rows:
             if row["OSM"] in seen:
@@ -162,7 +162,7 @@ def main():
             seen.add(row["OSM"])
             all_rows.append(row)
             new += 1
-        print(f"    ✓ {label}: +{new} firms (total {len(all_rows)})")
+        print(f"    [ok] {label}: +{new} firms (total {len(all_rows)})")
         time.sleep(random.uniform(*PAUSE_BETWEEN_REGIONS))
 
     if not all_rows:
@@ -175,7 +175,7 @@ def main():
         writer.writerows(all_rows)
     with_web = sum(1 for r in all_rows if r["Website"])
     with_email = sum(1 for r in all_rows if r["Email"])
-    print(f"\n✅ Wrote {len(all_rows)} firms to {OUTPUT}")
+    print(f"\n[done] Wrote {len(all_rows)} firms to {OUTPUT}")
     print(f"   {with_web} have a website, {with_email} have an email tagged.")
 
 

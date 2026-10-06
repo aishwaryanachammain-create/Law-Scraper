@@ -229,7 +229,7 @@ def summarize(path):
                 owners += 1
             if r.get("Size_5_50") == "yes":
                 band += 1
-    print(f"\n✅ {path} now holds {total} enriched firms")
+    print(f"\n[done] {path} now holds {total} enriched firms")
     print(f"   {email} have at least one email")
     print(f"   {owners} have an owner-name guess")
     print(f"   {band} in the 5-50 team-size band (rest 'unknown' need a look)")

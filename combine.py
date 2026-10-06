@@ -62,7 +62,7 @@ def main():
         w.writeheader()
         w.writerows(deduped)
 
-    print(f"\n✅ Merged {len(files)} files -> {len(all_rows)} rows, "
+    print(f"\n[done] Merged {len(files)} files -> {len(all_rows)} rows, "
           f"{dropped} duplicates removed, {len(deduped)} written to {OUTPUT}")
 
 
